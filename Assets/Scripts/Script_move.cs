@@ -75,6 +75,24 @@ public class Script_move : MonoBehaviour
         }
     }
 
+    private void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+    Rigidbody body = hit.collider.attachedRigidbody;
+
+    // Si el objeto con el que chocamos no tiene Rigidbody o es cinemático, no hacer nada
+    if (body == null || body.isKinematic)
+        return;
+
+    // Evitar empujar objetos hacia abajo cuando caminamos encima de ellos
+    if (hit.moveDirection.y < -0.3f)
+        return;
+
+    // Calcular dirección horizontal de empuje y aplicar fuerza proporcional
+    Vector3 pushDir = new Vector3(hit.moveDirection.x, 0, hit.moveDirection.z);
+    float fuerzaEmpuje = 2.0f;
+    body.AddForce(pushDir * fuerzaEmpuje, ForceMode.Impulse);
+    }
+
     void RotatePlayer()
     {
         float mouseX = mLookV.x * rotSpeed;
