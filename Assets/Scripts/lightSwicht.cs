@@ -8,18 +8,25 @@ public class lightSwicht : MonoBehaviour
     [SerializeField] List<GameObject> lights = new List<GameObject>();
     [SerializeField] InputAction lightSwitchAction;
     [SerializeField] Canvas interCanvas;
-    
-    [Header("AudiosFX")]
-    [SerializeField] AudioSource med;
 
     private bool playerInZone = false;
+    private Script_move playerScript;
+
+    private void Start()
+    {
+        // Oculta el aviso al iniciar la escena
+        if (interCanvas != null)
+        {
+            interCanvas.gameObject.SetActive(false);
+        }
+    }
 
     private void OnEnable()
     {
         lightSwitchAction.Enable();
     }
 
-    private void OnDisable() // Corregido (antes decía Oisable)
+    private void OnDisable()
     {
         lightSwitchAction.Disable();
     }
@@ -29,6 +36,21 @@ public class lightSwicht : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             playerInZone = true;
+
+            // Muestra el mensaje "Presiona E"
+            if (interCanvas != null)
+            {
+                interCanvas.gameObject.SetActive(true);
+            }
+
+            if (playerScript == null)
+            {
+                playerScript = other.GetComponentInParent<Script_move>();
+                if (playerScript == null)
+                {
+                    playerScript = other.GetComponentInChildren<Script_move>();
+                }
+            }
         }
     }
 
@@ -37,21 +59,30 @@ public class lightSwicht : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             playerInZone = false;
+
+            // Oculta el mensaje al alejarse
+            if (interCanvas != null)
+            {
+                interCanvas.gameObject.SetActive(false);
+            }
         }
     }
 
     private void Update()
     {
-        // Leemos el input en Update para no perder ningún frame de pulsación
         if (playerInZone && lightSwitchAction.WasPressedThisFrame())
         {
             foreach (GameObject l in lights)
             {
                 if (l != null)
                 {
-                    // Invierte el estado actual: si está encendida la apaga, y viceversa
                     l.SetActive(!l.activeSelf);
                 }
+            }
+
+            if (playerScript != null)
+            {
+                playerScript.PlayApplause();
             }
         }
     }

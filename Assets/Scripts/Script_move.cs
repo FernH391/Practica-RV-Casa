@@ -1,4 +1,3 @@
-using UnityEditor.Timeline.Actions;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -7,20 +6,19 @@ public class Script_move : MonoBehaviour
     [Header("InputSystem")]
     [SerializeField] InputActionReference moveValues;
     [SerializeField] InputActionReference mLook;
-    
+
     [Header("Camera")]
-    [SerializeField] Transform cameraTransform; // Evita ocultar Component.camera
+    [SerializeField] Transform cameraTransform;
 
     [Header("Speeds")]
     [SerializeField] float speed = 5f;
     [SerializeField] float rotSpeed = 0.5f;
-    [SerializeField] float gravity = -9.8f; 
+    [SerializeField] float gravity = -9.8f;
 
     [Header("AudioClips")]
     [SerializeField] AudioClip steps;
-    [SerializeField] AudioClip scream;
+    [SerializeField] AudioClip applause;
 
-    
     CharacterController characterController;
     AudioSource audioS;
     Vector2 moveTo;
@@ -31,7 +29,7 @@ public class Script_move : MonoBehaviour
     private void Start()
     {
         characterController = GetComponent<CharacterController>();
-        audioS =GetComponent<AudioSource>();
+        audioS = GetComponent<AudioSource>();
     }
 
     private void OnEnable()
@@ -57,13 +55,24 @@ public class Script_move : MonoBehaviour
     private void MouseMotion(InputAction.CallbackContext obj) => mLookV = obj.ReadValue<Vector2>();
     private void MouseStop(InputAction.CallbackContext obj) => mLookV = Vector2.zero;
     private void MoveAction(InputAction.CallbackContext obj) => moveTo = obj.ReadValue<Vector2>();
-    private void StopPlayer(InputAction.CallbackContext obj){ 
-        moveTo = Vector2.zero; 
+
+    private void StopPlayer(InputAction.CallbackContext obj)
+    {
+        moveTo = Vector2.zero;
         if (audioS.isPlaying && audioS.clip == steps)
         {
             audioS.Stop();
+            audioS.clip = null;
         }
+    }
 
+    // Método público que llamarán todos los interruptores
+    public void PlayApplause()
+    {
+        if (applause != null && audioS != null)
+        {
+            audioS.PlayOneShot(applause);
+        }
     }
 
     void RotatePlayer()
@@ -82,23 +91,33 @@ public class Script_move : MonoBehaviour
     {
         RotatePlayer();
 
-        // 1. Calculamos la dirección en cada frame; si moveTo es (0,0), direction será (0,0,0)
         Vector3 direction = transform.right * moveTo.x + transform.forward * moveTo.y;
 
-        // 2. Cálculo correcto de la gravedad
         if (characterController.isGrounded && verticalVelocity < 0)
         {
             verticalVelocity = -2f;
         }
         verticalVelocity += gravity * Time.deltaTime;
 
-        // 3. Combinamos movimiento horizontal + caída vertical
         Vector3 finalVelocity = (direction * speed) + (Vector3.up * verticalVelocity);
-        if (audioS.isPlaying)
-        {
-            audioS.clip = steps;
-            audioS.Play();
-        }
         characterController.Move(finalVelocity * Time.deltaTime);
+
+        // Reproducción de pasos solo al caminar en el suelo
+        bool isMoving = moveTo.sqrMagnitude > 0.01f && characterController.isGrounded;
+
+        if (isMoving)
+        {
+            if (audioS.clip != steps || !audioS.isPlaying)
+            {
+                audioS.clip = steps;
+                audioS.loop = true;
+                audioS.Play();
+            }
+        }
+        else if (audioS.clip == steps)
+        {
+            audioS.Stop();
+            audioS.clip = null;
+        }
     }
 }
